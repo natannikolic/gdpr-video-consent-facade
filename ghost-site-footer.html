@@ -1,0 +1,475 @@
+<!-- GDPR Video Consent Facade - Site Footer (v1.0) -->
+<!-- Place this code in Ghost Admin → Settings → Code Injection → Site Footer -->
+
+<style>
+/* CRITICAL: Hide video iframes immediately to prevent cookie loading */
+iframe[data-original-src*="youtube.com/embed"]:not(.vf-processed),
+iframe[data-original-src*="youtube-nocookie.com"]:not(.vf-processed),
+iframe[data-original-src*="vimeo.com"]:not(.vf-processed),
+iframe[data-original-src*="player.vimeo.com"]:not(.vf-processed) {
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+/* Show facades and processed videos */
+.video-facade-wrapper,
+iframe.vf-processed,
+iframe.vf-loaded {
+    visibility: visible !important;
+    pointer-events: auto !important;
+}
+
+/* ONLY target Ghost containers that contain our video facades */
+.kg-embed-card:has(.js-reframe[data-vf-wrapper]) {
+    margin-top: 0 !important;
+    margin-bottom: 1.5rem !important;
+}
+
+/* Video Facade - default 16:9 aspect ratio */
+.video-facade-wrapper {
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+    background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+    display: block;
+    width: 100% !important;
+    aspect-ratio: 16/9;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* YouTube-specific gradient */
+.video-facade-wrapper[data-platform="youtube"] {
+    background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #2d0000 100%);
+}
+
+/* Vimeo-specific gradient */
+.video-facade-wrapper[data-platform="vimeo"] {
+    background: linear-gradient(135deg, #0a0f14 0%, #162838 50%, #1a3a52 100%);
+}
+
+.video-facade-wrapper .vf-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 80px;
+    height: 80px;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 50%;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease-out;
+}
+
+.video-facade-wrapper:hover .vf-play {
+    transform: translate(-50%, -50%) scale(1.15);
+    background: rgba(255, 255, 255, 1);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+}
+
+.video-facade-wrapper .vf-play-icon {
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 14px 0 14px 26px;
+    border-color: transparent transparent transparent #000;
+    margin-left: 5px;
+}
+
+.video-facade-wrapper .vf-privacy {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(10px);
+    color: white;
+    padding: 8px 12px;
+    font-size: 14px;
+    border-radius: 6px;
+    z-index: 10;
+    line-height: 1.4;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.video-facade-wrapper .vf-privacy svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+/* Desktop styling */
+@media (min-width: 1280px) {
+    .video-facade-wrapper .vf-privacy {
+        bottom: 40px;
+        left: 40px;
+        padding: 12px 16px;
+        font-size: 16px;
+        height: 40px;
+    }
+    
+    .video-facade-wrapper .vf-privacy svg {
+        width: 20px;
+        height: 20px;
+    }
+}
+
+/* Mobile-friendly styling */
+@media (max-width: 768px) {
+    .video-facade-wrapper .vf-privacy {
+        bottom: 10px;
+        left: 10px;
+        padding: 4px 12px;
+        font-size: 11px;
+        gap: 6px;
+    }
+    
+    .video-facade-wrapper .vf-privacy svg {
+        width: 14px;
+        height: 14px;
+    }
+    
+    .video-facade-wrapper .vf-play {
+        width: 64px;
+        height: 64px;
+    }
+    
+    .video-facade-wrapper .vf-play-icon {
+        border-width: 11px 0 11px 20px;
+        margin-left: 4px;
+    }
+}
+
+/* Loaded iframes */
+iframe.vf-loaded {
+    margin: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    aspect-ratio: 16/9;
+}
+
+/* CRITICAL: Kill Reframe.js padding when it wraps our facades */
+.js-reframe:has(> .video-facade-wrapper) {
+    padding-top: 0 !important;
+    height: auto !important;
+}
+
+.js-reframe[data-vf-wrapper="true"] {
+    padding-top: 0 !important;
+    height: auto !important;
+}
+</style>
+
+<script>
+(function() {
+    'use strict';
+    
+    console.log('[Video Facade] Script loaded - GDPR-compliant mode (no thumbnails)');
+    
+    function init() {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initVideoFacade);
+        } else {
+            initVideoFacade();
+        }
+    }
+    
+    function initVideoFacade() {
+        console.log('[Video Facade] Starting immediate facade initialization (no delay)');
+        
+        const videoIframes = document.querySelectorAll(
+            'iframe[data-original-src*="youtube.com/embed"]:not(.vf-processed), ' +
+            'iframe[data-original-src*="youtube-nocookie.com"]:not(.vf-processed), ' +
+            'iframe[data-original-src*="vimeo.com"]:not(.vf-processed), ' +
+            'iframe[data-original-src*="player.vimeo.com"]:not(.vf-processed)'
+        );
+        
+        console.log(`[Video Facade] Found ${videoIframes.length} video iframes`);
+        
+        videoIframes.forEach((iframe, index) => {
+            let src = iframe.getAttribute('data-original-src') || iframe.src;
+            
+            if (!src) {
+                console.log(`[Video Facade] Skipping iframe ${index} - no src found`);
+                return;
+            }
+            
+            if (iframe.classList.contains('vf-processed')) {
+                console.log(`[Video Facade] Skipping already processed iframe ${index}`);
+                return;
+            }
+            
+            if (src.includes('autoplay=1')) {
+                console.log(`[Video Facade] Removing autoplay parameter from iframe ${index}`);
+                src = src.replace(/[?&]autoplay=1/g, '');
+                iframe.setAttribute('data-original-src', src);
+            }
+            
+            if (src.includes('youtube')) {
+                processYouTube(iframe, index);
+            } else if (src.includes('vimeo')) {
+                processVimeo(iframe, index);
+            }
+        });
+        
+        cleanupReframeWrappers();
+    }
+    
+    function cleanupReframeWrappers() {
+        console.log('[Video Facade] Cleaning up Reframe wrappers...');
+        
+        const reframeWrappers = document.querySelectorAll('.js-reframe');
+        reframeWrappers.forEach(function(wrapper) {
+            const facade = wrapper.querySelector('.video-facade-wrapper');
+            if (facade) {
+                console.log('[Video Facade] Found reframe wrapper with facade, fixing padding');
+                wrapper.style.paddingTop = '0';
+                wrapper.style.height = 'auto';
+                wrapper.setAttribute('data-vf-wrapper', 'true');
+            }
+        });
+    }
+    
+    function getActionText() {
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        return isMobile ? 'tap' : 'click';
+    }
+    
+    function copyThemeStyles(sourceElement, targetElement) {
+        const computedStyle = window.getComputedStyle(sourceElement);
+        const borderProps = [
+            'borderRadius',
+            'borderTopLeftRadius',
+            'borderTopRightRadius',
+            'borderBottomLeftRadius',
+            'borderBottomRightRadius'
+        ];
+        
+        borderProps.forEach(prop => {
+            const value = computedStyle.getPropertyValue(prop.replace(/[A-Z]/g, m => '-' + m.toLowerCase()));
+            if (value && value !== '0px') {
+                targetElement.style[prop] = value;
+                console.log(`[Video Facade] Copied ${prop}: ${value}`);
+            }
+        });
+    }
+    
+    function processYouTube(iframe, index) {
+        const src = iframe.getAttribute('data-original-src') || iframe.src;
+        console.log(`[Video Facade] Processing YouTube ${index}`, src);
+        
+        iframe.classList.add('vf-processed');
+        
+        const match = src.match(/embed\/([^?&#]+)/);
+        if (!match) {
+            console.log(`[Video Facade] Could not extract video ID from: ${src}`);
+            return;
+        }
+        
+        const videoId = match[1];
+        const parent = iframe.parentElement;
+        
+        // Create facade
+        const facade = document.createElement('div');
+        facade.className = 'video-facade-wrapper';
+        facade.setAttribute('data-platform', 'youtube');
+        
+        const actionText = getActionText();
+        
+        // YouTube favicon (16x16 official favicon)
+        facade.innerHTML = `
+            <div class="vf-play">
+                <div class="vf-play-icon"></div>
+            </div>
+            <div class="vf-privacy">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="16" height="16" rx="2" fill="#FF0000"/>
+                    <path d="M6.4 4.67L11.2 8L6.4 11.33V4.67Z" fill="white"/>
+                </svg>
+                <span>YouTube video · ${actionText.charAt(0).toUpperCase() + actionText.slice(1)} to play will set cookies</span>
+            </div>
+        `;
+        
+        copyThemeStyles(iframe, facade);
+        
+        facade.onclick = function(e) {
+            e.preventDefault();
+            console.log('[Video Facade] Loading YouTube...');
+            
+            const newIframe = document.createElement('iframe');
+            const autoplaySrc = src + (src.includes('?') ? '&' : '?') + 'autoplay=1';
+            
+            // CRITICAL: Set data-facade-player FIRST, before anything else
+            newIframe.setAttribute('data-facade-player', 'true');
+            newIframe.classList.add('vf-processed', 'vf-loaded');
+            newIframe.style.width = '100%';
+            newIframe.style.aspectRatio = '16/9';
+            newIframe.style.border = 'none';
+            newIframe.style.margin = '0';
+            newIframe.style.display = 'block';
+            newIframe.setAttribute('allowfullscreen', '');
+            newIframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture');
+            
+            copyThemeStyles(this, newIframe);
+            
+            // Replace facade with iframe
+            this.replaceWith(newIframe);
+            
+            // CRITICAL: Set src AFTER iframe is in DOM and MutationObserver has seen data-facade-player
+            setTimeout(function() {
+                console.log('[Video Facade] Setting iframe src:', autoplaySrc);
+                newIframe.src = autoplaySrc;
+            }, 0);
+            
+            if (newIframe.parentElement && newIframe.parentElement.classList.contains('js-reframe')) {
+                newIframe.parentElement.style.paddingTop = '0';
+            }
+        };
+        
+        iframe.replaceWith(facade);
+        
+        if (parent) {
+            parent.style.marginTop = '0';
+            parent.style.marginBottom = '1.5rem';
+            
+            if (parent.classList.contains('js-reframe')) {
+                parent.style.paddingTop = '0';
+                parent.style.height = 'auto';
+                parent.setAttribute('data-vf-wrapper', 'true');
+            }
+        }
+        
+        console.log(`[Video Facade] YouTube facade ${index} created`);
+    }
+    
+    function processVimeo(iframe, index) {
+        const src = iframe.getAttribute('data-original-src') || iframe.src;
+        console.log(`[Video Facade] Processing Vimeo ${index}`, src);
+        
+        iframe.classList.add('vf-processed');
+        
+        const match = src.match(/video\/(\d+)/);
+        if (!match) {
+            console.log(`[Video Facade] Could not extract video ID from: ${src}`);
+            return;
+        }
+        
+        const videoId = match[1];
+        const parent = iframe.parentElement;
+        
+        // Create facade
+        const facade = document.createElement('div');
+        facade.className = 'video-facade-wrapper';
+        facade.setAttribute('data-platform', 'vimeo');
+        
+        const actionText = getActionText();
+        
+        // Vimeo favicon (16x16 official favicon)
+        facade.innerHTML = `
+            <div class="vf-play">
+                <div class="vf-play-icon"></div>
+            </div>
+            <div class="vf-privacy">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="16" height="16" rx="2" fill="#1AB7EA"/>
+                    <path d="M11.5 4.8C11.5 6.2 10.5 8.5 8.5 11.4C6.5 14.4 4.8 15.9 3.5 15.9C2.4 15.9 1.5 14.7 0.8 12.4L0 9.5C-0.3 8.3 -0.6 7.7 -1 7.7C-1.1 7.7 -1.4 7.9 -1.8 8.3L-2 8C-1.5 7.6 -1 7.2 -0.5 6.8C0.2 6.2 0.7 5.9 1 5.9C1.8 5.8 2.3 6.4 2.5 7.6C2.7 8.9 2.9 9.7 3 10C3.3 11.3 3.7 11.9 4.1 11.9C4.4 11.9 4.9 11.3 5.5 10.2C6.1 9 6.4 8.1 6.4 7.4C6.5 6.3 6.1 5.7 5.3 5.7C4.9 5.7 4.5 5.8 4.1 6C4.9 3.5 6.5 2.3 8.8 2.4C10.5 2.5 11.4 3.5 11.5 5.4V4.8Z" transform="translate(2.5 0)" fill="white"/>
+                </svg>
+                <span>Vimeo video · ${actionText.charAt(0).toUpperCase() + actionText.slice(1)} to play will set cookies</span>
+            </div>
+        `;
+        
+        copyThemeStyles(iframe, facade);
+        
+        facade.onclick = function(e) {
+            e.preventDefault();
+            console.log('[Video Facade] Loading Vimeo...');
+            
+            const newIframe = document.createElement('iframe');
+            const autoplaySrc = src + (src.includes('?') ? '&' : '?') + 'autoplay=1';
+            
+            // CRITICAL: Set data-facade-player FIRST, before anything else
+            newIframe.setAttribute('data-facade-player', 'true');
+            newIframe.classList.add('vf-processed', 'vf-loaded');
+            newIframe.style.width = '100%';
+            newIframe.style.aspectRatio = '16/9';
+            newIframe.style.border = 'none';
+            newIframe.style.margin = '0';
+            newIframe.style.display = 'block';
+            newIframe.setAttribute('allowfullscreen', '');
+            newIframe.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
+            
+            copyThemeStyles(this, newIframe);
+            
+            // Replace facade with iframe
+            this.replaceWith(newIframe);
+            
+            // CRITICAL: Set src AFTER iframe is in DOM and MutationObserver has seen data-facade-player
+            setTimeout(function() {
+                console.log('[Video Facade] Setting iframe src:', autoplaySrc);
+                newIframe.src = autoplaySrc;
+            }, 0);
+            
+            if (newIframe.parentElement && newIframe.parentElement.classList.contains('js-reframe')) {
+                newIframe.parentElement.style.paddingTop = '0';
+            }
+        };
+        
+        iframe.replaceWith(facade);
+        
+        if (parent) {
+            parent.style.marginTop = '0';
+            parent.style.marginBottom = '1.5rem';
+            
+            if (parent.classList.contains('js-reframe')) {
+                parent.style.paddingTop = '0';
+                parent.style.height = 'auto';
+                parent.setAttribute('data-vf-wrapper', 'true');
+            }
+        }
+        
+        console.log(`[Video Facade] Vimeo facade ${index} created`);
+    }
+    
+    init();
+    
+    if (window.MutationObserver && document.body) {
+        const observer = new MutationObserver(function(mutations) {
+            mutations.forEach(function(mutation) {
+                mutation.addedNodes.forEach(function(node) {
+                    if (node.classList && node.classList.contains('js-reframe')) {
+                        const facade = node.querySelector('.video-facade-wrapper');
+                        if (facade) {
+                            console.log('[Video Facade] Reframe wrapper added, fixing it');
+                            node.style.paddingTop = '0';
+                            node.style.height = 'auto';
+                            node.setAttribute('data-vf-wrapper', 'true');
+                        }
+                    }
+                });
+                
+                if (mutation.type === 'attributes' && mutation.attributeName === 'style') {
+                    const target = mutation.target;
+                    if (target.classList.contains('js-reframe') && 
+                        target.querySelector('.video-facade-wrapper')) {
+                        console.log('[Video Facade] Reframe style changed, re-fixing');
+                        target.style.paddingTop = '0';
+                        target.style.height = 'auto';
+                    }
+                }
+            });
+        });
+        
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['style']
+        });
+    }
+})();
+</script>
